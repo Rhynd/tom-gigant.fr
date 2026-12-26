@@ -259,22 +259,27 @@ function wake() {
 // ---------- Chiffres élastiques des tuiles ----------
 // Même principe que le géant : un trait d'épaisseur constante, redessiné à la bonne largeur.
 
+// h : demi-épaisseur, pour que les traits coupés net aillent jusqu'au bord.
 const DIGITS = {
   0: (a, b, c, d, r) => `M${a} ${b + r}A${r} ${r} 0 0 1 ${a + r} ${b}H${c - r}A${r} ${r} 0 0 1 ${c} ${b + r}V${d - r}` +
     `A${r} ${r} 0 0 1 ${c - r} ${d}H${a + r}A${r} ${r} 0 0 1 ${a} ${d - r}Z`,
-  1: (a, b, c, d) => `M${a} ${b + (c - a) * 0.7}L${c} ${b}V${d}`,
+  1: (a, b, c, d, r, h) => `M${a} ${b + (c - a) * 0.7}L${c} ${b}V${d + h}`,
   2: (a, b, c, d, r) => `M${a} ${b + r * 1.5}V${b + r}A${r} ${r} 0 0 1 ${a + r} ${b}H${c - r}A${r} ${r} 0 0 1 ${c} ${b + r}` +
     `V${b + (d - b) * 0.4}L${a} ${d}H${c}`,
-  4: (a, b, c, d) => `M${a + (c - a) * 0.5} ${b}L${a} ${b + (d - b) * 0.7}H${c}M${a + (c - a) * 0.74} ${b + (d - b) * 0.42}V${d}`,
+  4: (a, b, c, d, r, h) => `M${a + (c - a) * 0.5} ${b}L${a} ${b + (d - b) * 0.7}H${c}M${a + (c - a) * 0.74} ${b + (d - b) * 0.42}V${d + h}`,
   5: (a, b, c, d, r) => { const m = b + (d - b) * 0.42; return `M${c} ${b}H${a}V${m}H${c - r}A${r} ${r} 0 0 1 ${c} ${m + r}V${d - r}` +
     `A${r} ${r} 0 0 1 ${c - r} ${d}H${a + r}A${r} ${r} 0 0 1 ${a} ${d - r}V${d - r * 1.5}`; },
   6: (a, b, c, d, r) => { const m = b + (d - b) * 0.44; return `M${c} ${b + r * 1.4}V${b + r}A${r} ${r} 0 0 0 ${c - r} ${b}H${a + r}` +
     `A${r} ${r} 0 0 0 ${a} ${b + r}V${d - r}A${r} ${r} 0 0 0 ${a + r} ${d}H${c - r}A${r} ${r} 0 0 0 ${c} ${d - r}` +
     `V${m + r}A${r} ${r} 0 0 0 ${c - r} ${m}H${a}`; },
+  7: (a, b, c, d, r, h) => `M${a} ${b}H${c}V${b + (d - b) * 0.16}L${a + (c - a) * 0.42} ${b + (d - b) * 0.68}V${d + h}`,
   8: (a, b, c, d, r) => { const m = b + (d - b) * 0.47; return DIGITS[0](a, b, c, m, r) + DIGITS[0](a, m, c, d, r); },
   9: (a, b, c, d, r) => { const m = d - (d - b) * 0.44; return `M${a} ${d - r * 1.4}V${d - r}A${r} ${r} 0 0 0 ${a + r} ${d}H${c - r}` +
     `A${r} ${r} 0 0 0 ${c} ${d - r}V${b + r}A${r} ${r} 0 0 0 ${c - r} ${b}H${a + r}A${r} ${r} 0 0 0 ${a} ${b + r}` +
     `V${m - r}A${r} ${r} 0 0 0 ${a + r} ${m}H${c}`; },
+  C: (a, b, c, d, r) => `M${c} ${b + r * 1.5}V${b + r}A${r} ${r} 0 0 0 ${c - r} ${b}H${a + r}A${r} ${r} 0 0 0 ${a} ${b + r}V${d - r}` +
+    `A${r} ${r} 0 0 0 ${a + r} ${d}H${c - r}A${r} ${r} 0 0 0 ${c} ${d - r}V${d - r * 1.5}`,
+  V: (a, b, c, d, r, h) => `M${a} ${b - h}V${b + (d - b) * 0.3}L${(a + c) / 2} ${d}L${c} ${b + (d - b) * 0.3}V${b - h}`,
 };
 
 const numbers = new ResizeObserver(entries => entries.forEach(({ target }) => drawNumber(target)));
@@ -299,7 +304,7 @@ function drawNumber(el) {
   for (const n of digits) {
     const w = unit * share(n);
     const a = x + t / 2, c = x + w - t / 2, b = t / 2, e = H - t / 2;
-    d += DIGITS[n](a, b, c, e, Math.max(1, Math.min((c - a) / 2, (e - b) * 0.21)));
+    d += DIGITS[n](a, b, c, e, Math.max(1, Math.min((c - a) / 2, (e - b) * 0.21)), t / 2);
     x += w + gap;
   }
   const path = el.querySelector('path');
@@ -551,7 +556,7 @@ measure();
 draw();
 wake();
 
-// ---------- Pastilles « Au quotidien » ----------
+// ---------- Pastilles « Ce que je maîtrise » ----------
 // Un clic ouvre une pastille et referme l'autre. La mise en page change d'un coup,
 // puis le trajet est calculé image par image : quand deux pastilles vont se toucher,
 // la moins importante s'écrase pour laisser passer l'autre.
@@ -603,6 +608,15 @@ function squeeze(r, before, done, step) {
   return r;
 }
 
+// S'il manque juste un peu de place, le texte se resserre pour rester sur la ligne.
+// Sinon la pastille ouverte passe dessous : l'ordre ne change jamais.
+function keepLine(chosen, last) {
+  if (chosen.offsetTop === last.offsetTop) return;
+  const em = parseFloat(getComputedStyle(chosen.firstElementChild).fontSize);
+  const room = skills.offsetLeft + skills.clientWidth - last.offsetLeft - last.offsetWidth - 9 - 2.5 * em;
+  if (room >= 13 * em) chosen.style.setProperty('--room', Math.floor(room) + 'px');
+}
+
 function openPill(chosen) {
   const look = () => {
     const box = skills.getBoundingClientRect();
@@ -618,10 +632,14 @@ function openPill(chosen) {
   };
   const from = look(), fromH = skills.offsetHeight;
   settle();
+  const last = chosen.previousElementSibling;
+  const beside = last && last.offsetTop === chosen.offsetTop;
   pills.forEach(li => {
     const button = li.firstElementChild;
+    li.style.removeProperty('--room');
     button.setAttribute('aria-expanded', li === chosen && button.getAttribute('aria-expanded') === 'false');
   });
+  if (beside) keepLine(chosen, last);
   repel(hovered);
   if (calm.matches) return;
 

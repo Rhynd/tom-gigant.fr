@@ -310,6 +310,12 @@ section { min-width: 0; }
 .fact small { font-size: 1em; }
 .fact p { max-width: 26ch; font-weight: 650; line-height: 1.25; }
 
+/* La suite : l'objectif et le CV, juste sous l'intro */
+.next { margin-top: 0; }
+.next .fact { height: clamp(400px, 29vw, 470px); }
+.next p { max-width: 34ch; font-size: 1.2em; text-wrap: balance; }
+a.fact { text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+
 .skills {
   display: flex;
   flex-wrap: wrap;
@@ -360,7 +366,7 @@ section { min-width: 0; }
 /* Sans JavaScript, les explications restent visibles. */
 .more {
   display: block;
-  width: min(17em, 100vw - var(--pad) * 2 - 2.5em);
+  width: min(17em, 100vw - var(--pad) * 2 - var(--rail) - 2.5em, var(--room, 17em));
   padding: 0.35em 0 0.4em;
   font-weight: 500;
   line-height: 1.35;
@@ -477,6 +483,7 @@ section { min-width: 0; }
 
 .skills li button:active, .lang:active, .theme:active, .bar.on + .giant:active, .buttons a:active, footer a:active { scale: 0.94; }
 .buttons a:active { flex-grow: 1.6; border-radius: 40px; }
+a.fact:active { flex-grow: 1.6; border-radius: 40px; }
 .link-group a:active { flex-grow: 1.6; border-radius: 40px; scale: 0.98; }
 
 footer {
@@ -529,7 +536,7 @@ footer a { display: inline-block; text-underline-offset: 0.25em; text-decoration
   .about { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .about dt { justify-self: start; }
   .about dd { padding-bottom: 12px; }
-  .fact, .fact.wide { flex: none; height: auto; gap: 24px; }
+  .fact, .fact.wide, .next .fact { flex: none; height: auto; gap: 24px; }
   .link-group { flex-direction: column; }
   .link-group a { flex: none; height: 180px; font-size: 3.4rem; }
 }
