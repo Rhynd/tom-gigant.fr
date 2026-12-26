@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tom Gigant</title>
-  <meta name="description" content="Tom Gigant, technicien systèmes et réseaux à Bourges. Recherche une alternance en Mastère Infrastructures &amp; Cybersécurité pour 2027.">
+  <meta name="description" content="Tom Gigant, technicien d’exploitation systèmes informatiques en alternance à Bourges.">
   <meta name="theme-color" content="#cbb8ff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f0216" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://tom-gigant.fr/">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://tom-gigant.fr/">
   <meta property="og:title" content="Tom Gigant">
-  <meta property="og:description" content="Tom Gigant, technicien systèmes et réseaux à Bourges. Recherche une alternance en Mastère Infrastructures &amp; Cybersécurité pour 2027.">
+  <meta property="og:description" content="Tom Gigant, technicien d’exploitation systèmes informatiques en alternance à Bourges.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%237e2cca'/%3E%3Cpath d='M8 8h16v6h-5v11h-6V14H8z' fill='%23ff909d'/%3E%3C/svg%3E">
   <script>
     // Avant l'affichage, pour éviter un flash de la mauvaise couleur.
@@ -29,7 +29,6 @@
     <h1 class="name">Tom Gigant</h1>
     <div class="bar" aria-hidden="true"></div>
     <a class="giant" href="#top" aria-label="Tom Gigant, retour en haut"></a>
-    <p class="scale" aria-hidden="true">Échelle <span>1:1</span></p>
     <div class="tools">
       <a class="lang" href="en/index.html" lang="en" hreflang="en">English</a>
       <button class="theme" type="button" data-to-light="Passer en mode clair" data-to-dark="Passer en mode sombre">
@@ -50,7 +49,12 @@
       </svg>
       <div class="intro-text">
         <h2>Bonjour, moi c’est Tom.</h2>
-        <p>Technicien systèmes et réseaux en alternance à Bourges, je cherche une alternance en Mastère Infrastructures &amp; Cybersécurité pour 2027.</p>
+        <p>Je gère les serveurs, le réseau et les postes de l’EMPT, à Bourges.</p>
+        <dl class="about">
+          <div><dt class="coral">Poste</dt><dd>Technicien d’exploitation systèmes informatiques, en alternance</dd></div>
+          <div><dt class="pale">Études</dt><dd>Bachelor Administrateur d’Infrastructures Sécurisées, au Campus La Salle Bourges</dd></div>
+          <div><dt class="lime">À côté</dt><dd>Une extension de navigateur open source, publiée sur Chrome et Edge</dd></div>
+        </dl>
       </div>
       <svg class="badge" viewBox="0 0 400 400" aria-hidden="true">
         <circle class="ring" cx="200" cy="200" r="198"/>
@@ -64,9 +68,9 @@
     <section class="field">
       <h2>À grande échelle</h2>
       <div class="row">
-        <div class="fact primary wide"><strong><span class="num">15</span></strong><p>switches Aruba mis en redondance (MSTP)</p></div>
-        <div class="fact deep"><strong><span class="num">64</span> <small>ha</small></strong><p>de site industriel dont j’ai cartographié la fibre</p></div>
-        <div class="fact blush"><strong><span class="num">60</span></strong><p>baies réseau rebrassées</p></div>
+        <div class="fact primary wide"><strong><span class="num">15</span></strong><p>switches réseau mis en redondance</p></div>
+        <div class="fact deep"><strong><span class="num">64</span> <small>ha</small></strong><p>de réseau fibre cartographiés</p></div>
+        <div class="fact blush"><strong><span class="num">60</span></strong><p>baies réseau rebrassées et étiquetées</p></div>
       </div>
       <div class="row">
         <div class="fact lime"><strong><span class="num">950</span></strong><p>au TOEIC</p></div>
@@ -74,15 +78,14 @@
       </div>
       <h3>Au quotidien</h3>
       <ul class="skills">
-        <li>Windows Server</li>
-        <li>Active Directory</li>
-        <li>Hyper-V</li>
-        <li>Veeam</li>
-        <li>VLAN</li>
-        <li>802.1X</li>
-        <li>PXE</li>
-        <li>MECM</li>
-        <li>GLPI</li>
+        <li><button type="button" aria-expanded="false"><strong>Windows Server</strong><span class="more">Le système d’exploitation de Microsoft pour les serveurs. Il peut héberger l’annuaire, le DNS ou les partages de fichiers.</span></button></li>
+        <li><button type="button" aria-expanded="false"><strong>Active Directory</strong><span class="more">L’annuaire de Microsoft. Il centralise les comptes et les ordinateurs d’un parc informatique, et contrôle qui peut s’y connecter.</span></button></li>
+        <li><button type="button" aria-expanded="false"><strong>Hyper-V</strong><span class="more">L’hyperviseur de Microsoft. Il fait tourner plusieurs machines virtuelles sur un même serveur physique.</span></button></li>
+        <li><button type="button" aria-expanded="false"><strong>VLAN</strong><span class="more">Un découpage du réseau. Un même réseau physique est séparé en plusieurs réseaux, isolés les uns des autres.</span></button></li>
+        <li><button type="button" aria-expanded="false"><strong>802.1X</strong><span class="more">Un appareil inconnu se branche au réseau ? Il reste dehors.</span></button></li>
+        <li><button type="button" aria-expanded="false"><strong>PXE</strong><span class="more">Installer Windows sur un PC par le réseau, sans clé USB.</span></button></li>
+        <li><button type="button" aria-expanded="false"><strong>MECM</strong><span class="more">Déployer logiciels et mises à jour sur tout le parc.</span></button></li>
+        <li><button type="button" aria-expanded="false"><strong>GLPI</strong><span class="more">L’inventaire du matériel et les tickets des utilisateurs.</span></button></li>
       </ul>
     </section>
 
@@ -111,7 +114,7 @@
   </main>
 
   <footer>
-    <a href="en/index.html" lang="en" hreflang="en">English version</a>
+    <a href="mailto:contact@tom-gigant.fr">contact@tom-gigant.fr</a>
     <a href="#top">Refaire grandir le géant</a>
   </footer>
 

@@ -92,8 +92,6 @@ const NS = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
 const hero = document.querySelector('.hero');
 const giant = document.querySelector('.giant');
-const caption = document.querySelector('.scale');
-const captionValue = caption.querySelector('span');
 const bar = document.querySelector('.bar');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -127,7 +125,7 @@ function measure() {
   size = {
     pad,
     fullW: root.clientWidth - pad * 2 - px('--rail'),
-    fullH: hero.offsetHeight - pad - px('--caption'),
+    fullH: hero.offsetHeight - pad - px('--tools-h'),
     logoW: px('--logo-w'),
     logoH: px('--logo-h'),
   };
@@ -217,13 +215,10 @@ function draw() {
     y += h + gap;
   }
 
-  caption.style.transform = `translateY(${size.pad + H}px)`;
-  captionValue.textContent = '1:' + Math.max(1, Math.round((size.fullW * size.fullH) / (W * H)));
   bar.classList.toggle('on', p === 1);
   placeTools(p, W, H);
   drawProgress();
   drawWave();
-  caption.style.visibility = p === 1 && root.clientWidth < 900 ? 'hidden' : 'visible';
 }
 
 // Langue et thème : au bout du géant, puis sous le petit logo (dans la barre sur mobile).
@@ -237,7 +232,8 @@ function placeTools(p, W, H) {
     y = lerp(y, size.pad + size.logoH / 2 - 17, t);
   } else {
     x = size.pad + Math.max(0, W - w);
-    y += 38 * Math.min(1, Math.max(0, (w + 150 - W) / 60));
+    // L'écart sous le logo n'arrive qu'une fois le géant rétréci, sinon les boutons touchent la carte.
+    y += Math.min(7, Math.max(0, scrollY - (size.fullH - size.logoH)));
   }
   tools.style.transform = `translate(${x}px, ${y}px)`;
 }
@@ -554,3 +550,188 @@ calm.addEventListener('change', wake);
 measure();
 draw();
 wake();
+
+// ---------- Pastilles « Au quotidien » ----------
+// Un clic ouvre une pastille et referme l'autre. La mise en page change d'un coup,
+// puis le trajet est calculé image par image : quand deux pastilles vont se toucher,
+// la moins importante s'écrase pour laisser passer l'autre.
+
+const skills = document.querySelector('.skills');
+const pills = [...skills.children];
+const ROOM = 7; // écart minimal pendant le mouvement
+let sliding = [];
+
+function settle() {
+  sliding.forEach(a => a.cancel());
+  sliding = [];
+  pills.forEach(li => { li.style.width = li.style.height = ''; });
+  wake(); // la page a changé de hauteur : la barre ondulée se recale
+}
+
+// De 0 à 1, avec un petit dépassement.
+const springy = t => t >= 1 ? 1 : t <= 0 ? 0 : 1 - Math.exp(-5 * t) * (Math.cos(8 * t) + 5 / 8 * Math.sin(8 * t));
+const quick = t => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+const mix = (a, b, t) => a + (b - a) * t;
+
+// Écart entre r et o de chaque côté : droite, gauche, dessous, dessus.
+const gaps = (r, o) => [r.x - o.x - o.w, o.x - r.x - r.w, r.y - o.y - o.h, o.y - r.y - r.h];
+
+// Rogne r du côté de chaque obstacle trop proche. Le résultat reste dans r,
+// donc éviter une pastille ne peut pas en faire toucher une autre.
+// L'obstacle compte aussi pour sa place juste avant et juste après, et la paire garde
+// le même côté libre d'une image à l'autre : rien ne se croise entre deux images.
+function squeeze(r, before, done, step) {
+  for (const path of done) {
+    const near = [path[step - 1], path[step], path[step + 1]].filter(p => p && p.seen);
+    if (!near.length) continue;
+    const o = { x: Math.min(...near.map(p => p.x)), y: Math.min(...near.map(p => p.y)) };
+    o.w = Math.max(...near.map(p => p.x + p.w * p.sx)) - o.x;
+    o.h = Math.max(...near.map(p => p.y + p.h * p.sy)) - o.y;
+    const old = path[step - 1], now = gaps(r, o);
+    const was = before.seen && old.seen
+      ? gaps({ ...before, w: before.w * before.sx, h: before.h * before.sy }, { ...old, w: old.w * old.sx, h: old.h * old.sy })
+      : now;
+    const enough = Math.min(ROOM, Math.max(...was)) - 0.01;
+    let side = -1;
+    now.forEach((gap, k) => { if ((was === now || was[k] >= enough) && (side < 0 || gap > now[side])) side = k; });
+    const cut = ROOM - now[side];
+    if (cut <= 0) continue;
+    if (side < 2) { r.w -= cut; if (side === 0) r.x += cut; }
+    else { r.h -= cut; if (side === 2) r.y += cut; }
+    if (r.w < 2 || r.h < 2) return null;
+  }
+  return r;
+}
+
+function openPill(chosen) {
+  const look = () => {
+    const box = skills.getBoundingClientRect();
+    const tops = [...new Set(pills.map(li => li.offsetTop))].sort((a, b) => a - b);
+    return pills.map(li => {
+      const r = li.getBoundingClientRect(), button = li.firstElementChild;
+      return {
+        x: r.left - box.left, y: r.top - box.top, w: button.offsetWidth, h: button.offsetHeight,
+        sx: r.width / li.offsetWidth, sy: r.height / li.offsetHeight,
+        width: li.offsetWidth, line: tops.indexOf(li.offsetTop),
+      };
+    });
+  };
+  const from = look(), fromH = skills.offsetHeight;
+  settle();
+  pills.forEach(li => {
+    const button = li.firstElementChild;
+    button.setAttribute('aria-expanded', li === chosen && button.getAttribute('aria-expanded') === 'false');
+  });
+  repel(hovered);
+  if (calm.matches) return;
+
+  const to = look(), toH = skills.offsetHeight;
+  // Passent en premier : la pastille cliquée, puis celles qui restent sur leur ligne.
+  const rank = i => pills[i] === chosen ? 0 : from[i].line !== to[i].line ? 2 : from[i].w > to[i].w + 1 ? 3 : 1;
+  const order = pills.map((_, i) => i).sort((a, b) => rank(a) - rank(b));
+  const paths = pills.map(() => []);
+  const STEPS = 62;
+  const done = [];
+  for (const i of order) {
+    const a = from[i], b = to[i], path = paths[i];
+    for (let step = 0; step <= STEPS; step++) {
+      const t = step / STEPS, before = path[step - 1];
+      let x, y, w, h, sx, sy;
+      if (a.line !== b.line) {
+        // Change de ligne : rétrécit sur place, puis réapparaît à la nouvelle.
+        const leaving = t < 0.2, k = leaving ? 1 - t / 0.2 : springy((t - 0.25) / 0.75), at = leaving ? a : b;
+        ({ w, h } = at);
+        sx = k * (leaving ? a.sx : 1);
+        sy = k * (leaving ? a.sy : 1);
+        x = at.x + w * ((leaving ? a.sx : 1) - sx) / 2;
+        y = at.y + h * ((leaving ? a.sy : 1) - sy) / 2;
+      } else {
+        const k = springy(t), size = a.w > b.w + 1 ? quick(t / 0.45) : k;
+        x = mix(a.x, b.x, k);
+        y = mix(a.y, b.y, k);
+        w = mix(a.w, b.w, size);
+        h = mix(a.h, b.h, size);
+        sx = mix(a.sx, 1, k);
+        sy = mix(a.sy, 1, k);
+      }
+      let r = w * sx < 2 || h * sy < 2 ? null : { x, y, w: w * sx, h: h * sy };
+      if (r && step && step < STEPS) r = squeeze(r, before, done, step);
+      if (r) {
+        // Très écrasée dans un sens, elle rétrécit aussi dans l'autre : le texte reste lisible.
+        sx = Math.min(r.w / w, r.h / h + 0.4);
+        sy = Math.min(r.h / h, r.w / w + 0.4);
+        if (step && step < STEPS) {
+          // Jamais de réapparition d'un coup.
+          sx = Math.min(sx, (before.seen ? before.sx : 0) + 0.1);
+          sy = Math.min(sy, (before.seen ? before.sy : 0) + 0.1);
+        }
+        x = r.x + (r.w - w * sx) / 2;
+        y = r.y + (r.h - h * sy) / 2;
+      }
+      path.push({ x, y, w, h, sx, sy, offset: t, seen: !!r });
+    }
+    done.push(path);
+  }
+  // Une pastille invisible s'éteint là où on l'a vue, et renaît là où on la reverra :
+  // elle ne traverse jamais les autres entre deux images.
+  const frames = paths.map(path => path.flatMap((f, n) => {
+    if (f.seen) return f;
+    const before = path.slice(0, n).findLast(p => p.seen), after = path.slice(n).find(p => p.seen);
+    return [before || after, after || before].map(p => (
+      { ...p, x: p.x + p.w * p.sx / 2, y: p.y + p.h * p.sy / 2, sx: 0, sy: 0, offset: f.offset }));
+  }));
+  const timing = { duration: 620 };
+  pills.forEach((li, i) => {
+    const a = from[i], b = to[i];
+    li.style.transformOrigin = '0 0';
+    sliding.push(li.animate(frames[i].map(f => (
+      { offset: f.offset, transform: `translate(${f.x - b.x}px, ${f.y - b.y}px) scale(${f.sx}, ${f.sy})` })), timing));
+    if (a.w === b.w && a.h === b.h) return;
+    // La place est déjà réservée : seule la pastille grandit, sans pousser la mise en page.
+    li.style.width = b.width + 'px';
+    li.style.height = b.h + 'px';
+    sliding.push(li.firstElementChild.animate(frames[i].map(f => (
+      { offset: f.offset, width: f.w + 'px', height: f.h + 'px' })), timing));
+  });
+  if (fromH !== toH) {
+    const heights = Array.from({ length: STEPS + 1 }, (_, n) => ({ height: mix(fromH, toH, springy(n / STEPS)) + 'px' }));
+    sliding.push(skills.animate(heights, timing));
+  }
+  const mine = sliding;
+  Promise.all(mine.map(a => a.finished)).then(() => { if (mine === sliding) settle(); }, () => {});
+}
+
+// Champ de force : les voisines directes de la pastille survolée s'écrasent.
+// Leur bord éloigné ne bouge pas, donc la poussée ne se propage pas plus loin.
+const GAP = 12;
+let hovered = null;
+function repel(source) {
+  pills.forEach(li => { li.firstElementChild.style.transform = ''; });
+  if (!source || calm.matches) return;
+  const place = li => ({ x: li.offsetLeft, y: li.offsetTop, w: li.offsetWidth, h: li.offsetHeight });
+  const style = getComputedStyle(source.firstElementChild);
+  const grow = parseFloat(style.getPropertyValue('--grow')) - 1;
+  const tilt = Math.sin(Math.abs(parseFloat(style.getPropertyValue('--tilt'))) * Math.PI / 180);
+  const a = place(source);
+  const dx = a.w * grow / 2 + 6, dy = (a.h * grow + a.w * tilt) / 2 + 3;
+  for (const li of pills) {
+    if (li === source) continue;
+    const b = place(li);
+    const right = b.x - a.x - a.w, left = a.x - b.x - b.w;
+    const below = b.y - a.y - a.h, above = a.y - b.y - b.h;
+    const beside = Math.max(right, left), stacked = Math.max(below, above);
+    let move = '';
+    if (stacked < 0 && beside < GAP) {
+      move = `translateX(${right > left ? dx / 2 : -dx / 2}px) scale(${1 - dx / b.w}, 1.03)`;
+    } else if (beside < 0 && stacked < GAP) {
+      move = `translateY(${below > above ? dy / 2 : -dy / 2}px) scale(1, ${1 - dy / b.h})`;
+    }
+    li.firstElementChild.style.transform = move;
+  }
+}
+
+pills.forEach(li => {
+  li.firstElementChild.addEventListener('click', () => openPill(li));
+  li.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') repel(hovered = li); });
+  li.addEventListener('pointerleave', () => { if (hovered === li) repel(hovered = null); });
+});
