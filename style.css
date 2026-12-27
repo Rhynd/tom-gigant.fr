@@ -249,7 +249,7 @@ section { min-width: 0; }
 .about dt { padding: 0 1em; text-align: center; border-radius: 99px; font-size: 0.95em; font-weight: 700; line-height: 2; white-space: nowrap; }
 .about dt.pale { background: var(--disc); color: var(--cookie); }
 .giant, footer a { transition: transform 0.72s var(--bounce), scale 0.3s var(--spring); }
-.about dt, .about dd, .project img { transition: transform 0.72s var(--bounce); }
+.about dt, .about dd, .project img { transition: transform 0.72s var(--bounce), scale 0.3s var(--spring); }
 .about dd { margin: 0; font-weight: 500; line-height: 1.4; }
 .intro-text, .badge { position: relative; }
 
@@ -397,6 +397,9 @@ a.fact { text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
 
 .project p { max-width: 44ch; margin-top: 0.6em; }
 
+.shot { display: block; border-radius: clamp(24px, 3vw, 48px); }
+.shot:focus-visible { outline-color: #fff; }
+
 .project img {
   display: block;
   width: 100%;
@@ -484,6 +487,7 @@ a.fact { text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
 .skills li button:active, .lang:active, .theme:active, .bar.on + .giant:active, .buttons a:active, footer a:active { scale: 0.94; }
 .buttons a:active { flex-grow: 1.6; border-radius: 40px; }
 a.fact:active { flex-grow: 1.6; border-radius: 40px; }
+.shot:active img { scale: 0.97; }
 .link-group a:active { flex-grow: 1.6; border-radius: 40px; scale: 0.98; }
 
 footer {
